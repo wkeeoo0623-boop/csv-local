@@ -1,0 +1,10 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const c=require('./core');
+test('quoted commas, escaped quotes and multiline values',()=>a.deepEqual(c.parse('name,note\r\n"Kim, J","a""b\nline"'),[['name','note'],['Kim, J','a"b\nline']]));
+test('BOM and trailing empty cells',()=>a.deepEqual(c.parse('\uFEFFa,b,\n1,2,\n'),[['a','b',''],['1','2','']]));
+test('invalid input is rejected',()=>{a.throws(()=>c.parse('"oops'));a.throws(()=>c.parse('"x"z'));a.throws(()=>c.parse('a"b'));});
+test('header is preserved while normalized data is deduplicated',()=>a.deepEqual(c.clean([['x'],[' x '],['x'],[' ']]),{rows:[['x'],['x']],empty:1,duplicates:1}));
+test('all transformations can be disabled',()=>{const rows=[[' a '],[''],['']];a.deepEqual(c.clean(rows,{trim:false,blank:false,dedupe:false,header:false}).rows,rows);});
+test('lossless CSV roundtrip with protection disabled',()=>{const rows=[['a,b','"x"','line\n2',''],['한글','=1','-2','']];a.deepEqual(c.parse(c.stringify(rows,{safe:false})),rows);});
+test('spreadsheet formula protection is opt-out',()=>{a.equal(c.stringify([['=1',' \t@x','-2','normal']]),"'=1,' \t@x,'-2,normal");a.equal(c.stringify([['=1']],{safe:false}),'=1');});
+test('tab and semicolon separated input',()=>{a.deepEqual(c.parse('a\tb\n1\t2','\t'),[['a','b'],['1','2']]);a.equal(c.stringify([['a;b','x']],{delimiter:';'}),'"a;b";x');});
+test('empty input and blank lines',()=>{a.deepEqual(c.parse(''),[]);a.deepEqual(c.parse('\n'),[['']]);});
